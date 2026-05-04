@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Design 橙皮书</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --orange: #F57C00;
+    --orange-dark: #E65100;
+    --orange-light: #FFF3E0;
+    --orange-border: #FF9800;
+    --text: #212121;
+    --text-secondary: #616161;
+    --text-muted: #9E9E9E;
+    --bg: #FAFAFA;
+    --bg-white: #FFFFFF;
+    --divider: #E0E0E0;
+    --sidebar-width: 300px;
+    --header-height: 56px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 76px;
+  }
+
+  body {
+    font-family: 'Noto Sans SC', 'PingFang SC', 'Inter', -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  /* ── Header ── */
+  .header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--header-height);
+    background: #1a1a1a;
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    z-index: 1000;
+  }
+  .menu-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 4px 8px 4px 0;
+  }
+  .header-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-badge {
+    font-size: 11px;
+    background: rgba(255,255,255,0.12);
+    padding: 3px 10px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+    color: rgba(255,255,255,0.8);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: var(--bg-white);
+    border-right: 1px solid var(--divider);
+    overflow-y: auto;
+    padding: 16px 0;
+    z-index: 900;
+    transition: transform 0.3s ease;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #CCC; border-radius: 2px; }
+
+  .sidebar-search {
+    padding: 0 16px 12px;
+  }
+  .sidebar-search input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--divider);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color 0.15s;
+  }
+  .sidebar-search input:focus {
+    border-color: var(--orange);
+    background: white;
+  }
+  .sidebar-search input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .nav-part {
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 16px 20px 6px;
+  }
+  .nav-part a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .nav-part a:hover { color: var(--orange); }
+
+  .nav-section {
+    font-size: 14px;
+    padding: 2px 16px;
+  }
+  .nav-section a {
+    color: var(--text);
+    text-decoration: none;
+    display: block;
+    padding: 5px 12px;
+    border-radius: 6px;
+    transition: all 0.15s;
+    font-weight: 400;
+  }
+  .nav-section a:hover {
+    background: var(--orange-light);
+    color: var(--orange);
+  }
+  .nav-section.active a {
+    background: var(--orange-light);
+    color: var(--orange);
+    font-weight: 600;
+  }
+
+  .nav-subsection {
+    font-size: 13px;
+    padding: 1px 16px 1px 32px;
+  }
+  .nav-subsection a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    display: block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .nav-subsection a:hover {
+    color: var(--orange);
+    background: var(--orange-light);
+  }
+  .nav-subsection.active a {
+    color: var(--orange);
+    font-weight: 500;
+  }
+
+  /* ── Main Content ── */
+  .main {
+    margin-left: var(--sidebar-width);
+    margin-top: var(--header-height);
+    padding: 40px 56px 80px;
+    max-width: 880px;
+  }
+
+  /* ── Cover ── */
+  .cover {
+    background: linear-gradient(135deg, #FF6D00 0%, #FF9800 40%, #FFB74D 100%);
+    color: white;
+    padding: 56px 40px;
+    border-radius: 12px;
+    margin-bottom: 40px;
+  }
+  .cover-tag {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    opacity: 0.8;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,0.4);
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 3px;
+  }
+  .cover-title {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 10px;
+  }
+  .cover-subtitle {
+    font-size: 16px;
+    opacity: 0.85;
+    margin-bottom: 32px;
+    font-weight: 400;
+  }
+  .cover-meta {
+    font-size: 13px;
+    opacity: 0.75;
+    line-height: 2.2;
+    border-top: 1px solid rgba(255,255,255,0.3);
+    padding-top: 16px;
+  }
+  .cover-meta strong { opacity: 1; font-weight: 500; }
+
+  /* ── Typography ── */
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--orange);
+    margin: 48px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--orange);
+    scroll-margin-top: 76px;
+  }
+  h1:first-of-type { margin-top: 0; }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 36px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--divider);
+    scroll-margin-top: 76px;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #424242;
+    margin: 24px 0 8px;
+    scroll-margin-top: 76px;
+  }
+
+  h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #616161;
+    margin: 16px 0 8px;
+  }
+
+  p { margin: 0 0 12px; }
+
+  strong { font-weight: 700; }
+  em { font-style: italic; }
+
+  code {
+    font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+    font-size: 13px;
+    background: #F5F5F5;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #E64A19;
+  }
+
+  pre {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px 24px;
+    border-radius: 8px;
+    margin: 16px 0;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--divider);
+    margin: 32px 0;
+  }
+
+  blockquote {
+    border-left: 3px solid var(--orange-border);
+    padding: 12px 16px;
+    margin: 16px 0;
+    color: var(--text-secondary);
+    font-style: italic;
+    background: var(--orange-light);
+    border-radius: 0 6px 6px 0;
+  }
+
+  a {
+    color: var(--orange);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  a:hover {
+    color: var(--orange-dark);
+    text-decoration: underline;
+  }
+
+  /* ── Tables ── */
+  .table-wrapper {
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    background: var(--orange);
+    color: white;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #EEEEEE;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #FAFAFA; }
+  tr:hover td { background: var(--orange-light); }
+
+  /* ── Lists ── */
+  ul, ol {
+    margin: 8px 0 12px 24px;
+    padding-left: 16px;
+  }
+  li { margin-bottom: 6px; }
+
+  /* ── Callout ── */
+  .callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin: 16px 0;
+  }
+  .callout-emoji {
+    font-size: 20px;
+    line-height: 1.5;
+    flex-shrink: 0;
+  }
+  .callout-body {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .callout-body p { margin-bottom: 6px; }
+  .callout-body p:last-child { margin-bottom: 0; }
+  .callout-body strong { font-weight: 700; }
+  .callout-body table { margin: 8px 0; }
+
+  /* ── Grid ── */
+  .grid {
+    display: flex;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .grid-2 .col, .grid-3 .col { flex: 1; }
+  .col { min-width: 0; }
+  .col p { margin-bottom: 8px; }
+
+  /* ── Back to Top ── */
+  .back-to-top {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    width: 44px;
+    height: 44px;
+    background: var(--orange);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+    z-index: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .back-to-top.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .back-to-top:hover {
+    background: var(--orange-dark);
+    transform: translateY(-2px);
+  }
+
+  /* ── Overlay ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 850;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    border-top: 1px solid var(--divider);
+    margin-top: 48px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .menu-toggle { display: block; }
+
+    .sidebar {
+      transform: translateX(-100%);
+      width: 280px;
+      box-shadow: 2px 0 12px rgba(0,0,0,0.1);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .overlay.open { display: block; }
+
+    .main {
+      margin-left: 0;
+      padding: 24px 16px 60px;
+    }
+
+    .cover {
+      padding: 32px 24px;
+    }
+    .cover-title { font-size: 28px; }
+
+    .back-to-top {
+      bottom: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+  <span class="header-title">Claude Design 橙皮书</span>
+  <div class="header-right">
+    <span class="header-badge">v1.0</span>
+    <span class="header-badge">滔哥</span>
+  </div>
+</header>
+
+<!-- Overlay -->
+<div class="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-search">
+    <input type="text" placeholder="搜索章节..." id="searchInput" oninput="filterNav(this.value)">
+  </div>
+  <div class="nav-part"><a href="#part-1-认识-claude-design">Part 1: 认识 Claude Design</a></div>
+<div class="nav-section"><a href="#section-01-设计工具的第三次进化">§01 设计工具的第三次进化</a></div>
+<div class="nav-section"><a href="#section-02-claude-design-是什么">§02 Claude Design 是什么</a></div>
+<div class="nav-section"><a href="#section-03-订阅和访问权限">§03 订阅和访问权限</a></div>
+<div class="nav-section"><a href="#section-04-第一个项目-10分钟出一个落地页">§04 第一个项目：10分钟出一个落地页</a></div>
+<div class="nav-part"><a href="#part-2-核心工作流">Part 2: 核心工作流</a></div>
+<div class="nav-section"><a href="#section-05-创建项目和添加上下文">§05 创建项目和添加上下文</a></div>
+<div class="nav-section"><a href="#section-06-prompt工程-如何描述你想要的设计">§06 Prompt工程：如何描述你想要的设计</a></div>
+<div class="nav-section"><a href="#section-07-对话迭代-用聊天打磨设计">§07 对话迭代：用聊天打磨设计</a></div>
+<div class="nav-section"><a href="#section-08-内联评论-精准修改画布元素">§08 内联评论：精准修改画布元素</a></div>
+<div class="nav-section"><a href="#section-09-版本管理和迭代方向">§09 版本管理和迭代方向</a></div>
+<div class="nav-part"><a href="#part-3-设计系统">Part 3: 设计系统</a></div>
+<div class="nav-section"><a href="#section-10-组织级design-system">§10 组织级Design System</a></div>
+<div class="nav-section"><a href="#section-11-在prompt中引用design-system">§11 在Prompt中引用Design System</a></div>
+<div class="nav-section"><a href="#section-12-从零搭建design-system">§12 从零搭建Design System</a></div>
+<div class="nav-part"><a href="#part-4-进阶技巧">Part 4: 进阶技巧</a></div>
+<div class="nav-section"><a href="#section-13-响应式设计">§13 响应式设计</a></div>
+<div class="nav-section"><a href="#section-14-交互原型">§14 交互原型</a></div>
+<div class="nav-section"><a href="#section-15-演示文稿-ppt">§15 演示文稿（PPT）</a></div>
+<div class="nav-section"><a href="#section-16-复杂场景-仪表盘和数据密集型设计">§16 复杂场景：仪表盘和数据密集型设计</a></div>
+<div class="nav-section"><a href="#section-17-复杂场景-表单和多步骤流程">§17 复杂场景：表单和多步骤流程</a></div>
+<div class="nav-part"><a href="#part-5-导出和协作">Part 5: 导出和协作</a></div>
+<div class="nav-section"><a href="#section-18-导出格式全解">§18 导出格式全解</a></div>
+<div class="nav-section"><a href="#section-19-claude-code集成-从设计到代码">§19 Claude Code集成：从设计到代码</a></div>
+<div class="nav-section"><a href="#section-20-团队协作和分享">§20 团队协作和分享</a></div>
+<div class="nav-part"><a href="#part-6-实战场景">Part 6: 实战场景</a></div>
+<div class="nav-section"><a href="#section-21-场景一-saas产品落地页">§21 场景一：SaaS产品落地页</a></div>
+<div class="nav-section"><a href="#section-22-场景二-内部运营工具">§22 场景二：内部运营工具</a></div>
+<div class="nav-section"><a href="#section-23-场景三-移动端app原型">§23 场景三：移动端App原型</a></div>
+<div class="nav-section"><a href="#附录">附录</a></div>
+<div class="nav-section"><a href="#附录-a-prompt模板库">附录 A：Prompt模板库</a></div>
+<div class="nav-section"><a href="#附录-b-常见问题和解决方案">附录 B：常见问题和解决方案</a></div>
+<div class="nav-section"><a href="#附录-c-已知限制和workaround">附录 C：已知限制和Workaround</a></div>
+<div class="nav-section"><a href="#附录-d-design-system搭建清单">附录 D：Design System搭建清单</a></div>
+
+</nav>
+
+<!-- Main Content -->
+<main class="main">
+
+<!-- Cover -->
+<div class="cover">
+  <div class="cover-tag">Orange Paper · 橙皮书</div>
+  <h1 class="cover-title" style="border:none;color:white;margin:0;padding:0;">Claude Design 橙皮书</h1>
+  <div class="cover-subtitle">用对话重新定义设计</div>
+  <div class="cover-meta">
+    <strong>版本</strong>：v1.0<br>
+    <strong>作者</strong>：滔哥<br>
+    <strong>为谁创建</strong>：设计师、产品经理、前端开发者、独立开发者<br>
+    <strong>基于</strong>：Claude Design by Anthropic Labs（2026 Research Preview）<br>
+    <strong>最后更新</strong>：2026年5月4日
+  </div>
+</div>
+
+<h1 id="claude-design-橙皮书">Claude Design 橙皮书</h1>
+<p>用对话重新定义设计</p>
+<p><strong>版本</strong>: v1.0</p>
+<p><strong>作者</strong>: 滔哥</p>
+<p><strong>为谁创建</strong>: 设计师、产品经理、前端开发者、独立开发者</p>
+<p><strong>基于</strong>: Claude Design by Anthropic Labs（2026 Research Preview）</p>
+<p><strong>最后更新</strong>: 2026年5月4日</p>
+<p><strong>适用场景</strong>: UI设计、交互原型、演示文稿、落地页、运营工具设计</p>
+<hr>
+<h2 id="前言">前言</h2>
+<p>2026年初，Anthropic发布了一个设计工具。</p>
+<p>这个工具叫Claude Design。</p>
+<p>我第一次用它是在一个周日下午。我想做一个产品的落地页。以前用Figma，从找参考到出初稿，大概要半天。那天我试着用Claude Design，输入了一段描述，10秒钟后画布上出现了一个完整的落地页。</p>
+<p>不是草稿，是能直接用的初稿。</p>
+<p>当然，它不完美。颜色可能要调，间距可能要改，文案可能要换。但以前"从0到1"是最难的那一步，现在这一步被压缩到了10秒。</p>
+<p>这本书是我基于Claude Design的实际使用经验写的深度手册。它不是功能列表的翻译，而是告诉你怎么用这个工具做出真正能用的设计。</p>
+<p><strong>这本书能帮你做到什么：</strong></p>
+<ul>
+<li>30分钟上手Claude Design，做出第一个可用设计</li>
+<li>1天内掌握Prompt工程，让生成结果更精准</li>
+<li>1周内掌握进阶技巧，做出复杂的仪表盘和多步骤表单</li>
+<li>把设计到代码的时间压缩到以前的1/10</li>
+</ul>
+<p><strong>这本书不适合谁：</strong></p>
+<ul>
+<li>想找"全自动设计"的人——Claude Design需要你参与迭代</li>
+<li>对设计品质没有追求的人——AI生成的初稿还需要人的审美把关</li>
+<li>不愿意学Prompt技巧的人——好的描述才能产出好的设计</li>
+</ul>
+<p>好，我们开始。</p>
+<hr>
+<h2 id="阅读指南">阅读指南</h2>
+<div class="table-wrapper"><table>
+<tr><th>时间</th><th>章节</th><th>目标</th></tr>
+<tr><td>Day 1</td><td>§01-§04</td><td>理解Claude Design，完成第一个项目</td></tr>
+<tr><td>Day 2</td><td>§05-§09</td><td>掌握核心工作流，能独立完成设计迭代</td></tr>
+<tr><td>Day 3</td><td>§10-§12</td><td>理解Design System，让设计更专业</td></tr>
+<tr><td>Day 4-5</td><td>§13-§17</td><td>进阶技巧，处理复杂设计场景</td></tr>
+<tr><td>Day 6</td><td>§18-§20</td><td>导出协作，打通设计到代码的链路</td></tr>
+<tr><td>Day 7</td><td>§21-§23</td><td>实战场景，综合运用</td></tr>
+</table></div>
+<hr>
+<h2 id="part-1-认识-claude-design">Part 1: 认识 Claude Design</h2>
+<p>从零开始。读完这部分，你会知道Claude Design是什么、能做什么、跟其他设计工具的本质区别是什么。</p>
+<hr>
+<h2 id="section-01-设计工具的第三次进化">§01 设计工具的第三次进化</h2>
+<h3 id="01-1-我用figma的那些年">01.1 我用Figma的那些年</h3>
+<p>2020年开始用Figma。协作体验确实好，组件化确实省时间。但有一个问题一直存在：<strong>从0到1太慢了</strong>。</p>
+<p>每次开始一个新项目，我的流程是这样的：找参考 → 抓灵感 → 画线框 → 搭组件 → 调间距 → 改颜色 → 换字体 → 再调。这个流程走完，一天就过去了。</p>
+<p>2026年3月，我试了Claude Design。输入一句话，10秒出初稿。那一刻我知道，设计工具的范式变了。</p>
+<h3 id="01-2-三代设计工具">01.2 三代设计工具</h3>
+<div class="table-wrapper"><table>
+<tr><th>阶段</th><th>代表</th><th>核心交互</th><th>学习曲线</th><th>产出速度</th><th>滔哥的结论</th></tr>
+<tr><td>第一代</td><td>Photoshop / Sketch</td><td>鼠标拖拽，像素级操控</td><td>陡峭（数月）</td><td>慢（天级）</td><td>手工艺时代</td></tr>
+<tr><td>第二代</td><td>Figma / Framer</td><td>组件化 + 协作 + 自动布局</td><td>中等（数周）</td><td>中（小时级）</td><td>工业化时代</td></tr>
+<tr><td>第三代</td><td>Claude Design</td><td>自然语言对话</td><td>平缓（数分钟）</td><td>快（秒级）</td><td>AI原生时代</td></tr>
+</table></div>
+<p><strong>重点看第三列和第四列。</strong></p>
+<p>第一代工具需要你掌握大量的工具操作：钢笔、蒙版、图层、混合模式。学习成本高，产出效率低。</p>
+<p>第二代工具降低了门槛。Figma的Auto Layout、组件化、协作能力，让设计效率提升了一个量级。但你仍然需要自己动手画。</p>
+<p>第三代工具换了一个思路。你不需要会画，你只需要会说。描述你想要什么，Claude生成。不对？再描述，再生成。迭代的速度取决于你表达的速度，不取决于你操作工具的速度。</p>
+<h3 id="01-3-核心差异-对话驱动">01.3 核心差异：对话驱动</h3>
+<p>Claude Design的核心不是"更好的画布"，而是"对话即设计"。</p>
+<p>传统工具的工作流：</p>
+<pre><code class="language-text">需求 → 手动设计 → 评审 → 手动修改 → 评审 → 手动修改 → 定稿</code></pre>
+<p>Claude Design的工作流：</p>
+<pre><code class="language-text">需求 → 对话描述 → AI生成 → 评论修改 → AI修改 → 定稿</code></pre>
+<p>区别在于：传统工具的瓶颈是"手速"，Claude Design的瓶颈是"脑速"——你能不能把需求说清楚。</p>
+<p>这个转变很关键。从现在开始，你的设计能力 = 你的表达能力。</p>
+<blockquote><strong>滔哥的经验</strong>：<br><br>用过PS、Sketch、Figma。切换到Claude Design后，最大的感受不是"更快了"，而是"设计的重心变了"。以前80%的时间花在操作工具上，20%花在思考设计上。现在反过来了。</blockquote>
+<h3 id="01-4-适合谁-不适合谁">01.4 适合谁 / 不适合谁</h3>
+<p><strong>适合</strong>：</p>
+<ul>
+<li>产品经理：快速出原型，验证想法</li>
+<li>独立开发者：一个人做产品，设计也要自己来</li>
+<li>前端开发者：不想学Figma但需要设计稿</li>
+<li>设计师：加速从0到1的阶段，把时间留给打磨</li>
+</ul>
+<p><strong>不适合</strong>：</p>
+<ul>
+<li>追求像素级精度的设计大师——Claude Design目前还做不到</li>
+<li>只想用免费方案——需要Claude Pro或更高订阅</li>
+<li>不愿意参与迭代的人——AI生成的初稿需要你的反馈</li>
+</ul>
+<p>§01讲了"为什么"。§02讲Claude Design到底是什么，界面长什么样。</p>
+<hr>
+<h2 id="section-02-claude-design-是什么">§02 Claude Design 是什么</h2>
+<h3 id="02-1-核心界面">02.1 核心界面</h3>
+<p>Claude Design的界面很简洁。左右两栏：</p>
+<div class="table-wrapper"><table>
+<tr><th>区域</th><th>功能</th><th>你在做什么</th></tr>
+<tr><td>左侧</td><td>对话界面</td><td>输入prompt、给反馈、提修改意见</td></tr>
+<tr><td>右侧</td><td>设计画布</td><td>查看生成结果、点击元素、添加评论</td></tr>
+</table></div>
+<p>就这么简单。左边说，右边看。不对就再说，右边实时更新。</p>
+<h3 id="02-2-能做什么">02.2 能做什么</h3>
+<p>Claude Design能做的事情：</p>
+<div class="table-wrapper"><table>
+<tr><th>产出类型</th><th>示例</th><th>典型场景</th></tr>
+<tr><td>设计稿</td><td>UI界面、App页面</td><td>产品设计</td></tr>
+<tr><td>交互原型</td><td>可点击的多页面流程</td><td>用户测试</td></tr>
+<tr><td>演示文稿</td><td>PPT风格的幻灯片</td><td>路演/汇报</td></tr>
+<tr><td>落地页</td><td>完整的营销页面</td><td>产品发布</td></tr>
+<tr><td>仪表盘</td><td>数据展示面板</td><td>内部工具</td></tr>
+<tr><td>表单</td><td>多步骤输入流程</td><td>用户收集</td></tr>
+</table></div>
+<h3 id="02-3-已知限制">02.3 已知限制</h3>
+<p>Claude Design目前是Research Preview阶段。有一些限制：</p>
+<ul>
+<li><strong>内联评论偶尔消失</strong>：在Claude读取之前评论可能丢失。Workaround：直接粘贴到对话框</li>
+<li><strong>紧凑视图保存报错</strong>：切换到完整视图重试</li>
+<li><strong>大型代码仓库卡顿</strong>：链接子目录而非整个monorepo</li>
+<li><strong>对话上游错误</strong>：在同一项目内新建对话标签</li>
+</ul>
+<p>这些限制会在后续版本中修复。知道它们存在，遇到时不慌。</p>
+<h3 id="02-4-两个核心区域的协作">02.4 两个核心区域的协作</h3>
+<p>Claude Design的工作方式是这样的：</p>
+<pre><code class="language-text">你（对话）→ Claude理解 → 生成设计（画布）
+    ↑                        ↓
+    ←── 你看到结果，继续说 ←──</code></pre>
+<p>你不需要告诉Claude"把这个按钮往右移10px"。你可以说"这个按钮看起来太挤了"，Claude会自己判断怎么调整。</p>
+<p>这就是对话驱动的精髓：你描述意图，Claude处理细节。</p>
+<blockquote><strong>核心建议</strong>：<br><br>把Claude Design当成一个有审美能力的初级设计师。你给方向，它给方案。你给反馈，它改方案。你做决策，它执行。</blockquote>
+<p>§02讲了Claude Design是什么。§03讲怎么开通和订阅。</p>
+<hr>
+<h2 id="section-03-订阅和访问权限">§03 订阅和访问权限</h2>
+<h3 id="03-1-支持的计划">03.1 支持的计划</h3>
+<div class="table-wrapper"><table>
+<tr><th>计划</th><th>是否可用</th><th>默认状态</th><th>滔哥的结论</th></tr>
+<tr><td>Pro（$20/月）</td><td>可用</td><td>开启</td><td>个人用户首选</td></tr>
+<tr><td>Max（$100/月）</td><td>可用</td><td>开启</td><td>重度用户</td></tr>
+<tr><td>Team</td><td>可用</td><td>开启</td><td>团队使用</td></tr>
+<tr><td>Enterprise</td><td>可用</td><td>默认关闭</td><td>需管理员开启</td></tr>
+</table></div>
+<p><strong>重点看Enterprise。</strong> 如果你是企业用户，Claude Design默认是关闭的。需要管理员在后台手动开启。</p>
+<h3 id="03-2-用量和定价">03.2 用量和定价</h3>
+<p>Claude Design的用量计入你的Claude订阅。具体消耗取决于：</p>
+<ul>
+<li>生成的复杂度（简单页面 vs 复杂仪表盘）</li>
+<li>迭代次数</li>
+<li>上下文量（是否附加了代码仓库）</li>
+</ul>
+<p>建议：先从简单项目开始，熟悉消耗节奏。</p>
+<h3 id="03-3-组织级design-system">03.3 组织级Design System</h3>
+<p>Team和Enterprise计划支持组织级Design System。管理员设置好后，所有项目自动继承品牌色、字体、组件模式。</p>
+<p>个人用户可以跳过这部分。团队用户建议先让管理员配置好Design System再开始。</p>
+<p>§03讲了订阅。§04我们来做第一个项目。</p>
+<hr>
+<h2 id="section-04-第一个项目-10分钟出一个落地页">§04 第一个项目：10分钟出一个落地页</h2>
+<h3 id="04-1-你需要什么">04.1 你需要什么</h3>
+<ul>
+<li>Claude Pro或更高订阅</li>
+<li>一个想法（比如"我要做一个AI写作工具的落地页"）</li>
+</ul>
+<p>预计时间：10分钟。</p>
+<h3 id="04-2-创建项目">04.2 创建项目</h3>
+<p>打开Claude Design，点击"New Project"。</p>
+<p>项目创建后，自动继承你的Design System（如果有）。没有Design System也没关系，Claude会用默认风格。</p>
+<h3 id="04-3-输入第一个prompt">04.3 输入第一个Prompt</h3>
+<p>在左侧对话框输入：</p>
+<pre><code class="language-text">创建一个AI写作工具的落地页。
+
+目标用户：内容创作者和营销人员
+核心卖点：用AI辅助写作，10倍提升内容产出效率
+
+页面结构：
+1. Hero区域：大标题 + 副标题 + CTA按钮
+2. 功能介绍：3个核心功能卡片
+3. 用户评价：3条客户推荐
+4. 定价方案：3个价格档位
+5. 底部CTA：再次引导注册
+
+风格：现代、简洁、科技感，深色背景</code></pre>
+<h3 id="04-4-查看生成结果">04.4 查看生成结果</h3>
+<p>10秒后，右侧画布出现了一个完整的落地页。</p>
+<p>大概率不完美。但80%是对的。剩下的20%，我们用迭代来解决。</p>
+<h3 id="04-5-第一轮迭代">04.5 第一轮迭代</h3>
+<p>看一眼生成结果，你可能想改这些：</p>
+<pre><code class="language-text">把Hero区域的副标题改成"从想法到成稿，只需60秒"
+功能卡片的图标换成更科技感的风格
+定价方案中间档加上"最受欢迎"标签
+整体色调从纯黑改成深蓝渐变</code></pre>
+<p>Claude会逐项修改。</p>
+<h3 id="04-6-第二轮迭代">04.6 第二轮迭代</h3>
+<p>现在看看布局和间距：</p>
+<pre><code class="language-text">Hero区域的CTA按钮再大一点，间距再宽松一点
+功能卡片之间的间距统一为24px
+用户评价区域加上头像和职位</code></pre>
+<h3 id="04-7-导出">04.7 导出</h3>
+<p>满意后，点击右上角"Export"：</p>
+<ul>
+<li><strong>HTML</strong>：直接可以用的网页</li>
+<li><strong>PDF</strong>：发给同事评审</li>
+<li><strong>.zip</strong>：完整项目包</li>
+</ul>
+<blockquote><strong>滔哥的经验</strong>：<br><br>第一个项目不要追求完美。目标是跑通流程：创建项目 → 输入prompt → 看结果 → 迭代 → 导出。跑通一次后，你就知道Claude Design的能力边界在哪里了。后面做真实项目时，效率会高很多。</blockquote>
+<h3 id="04-4-回顾">04.4 回顾</h3>
+<p>10分钟，从零到一个可用的落地页。这在传统工具里至少要半天。</p>
+<p>关键不在于Claude Design有多快，在于它改变了设计的工作方式。你从"画设计"变成了"说设计"。</p>
+<p>§04完成了第一个项目。§05开始深入核心工作流——怎么创建项目、怎么添加上下文、怎么让Claude更好地理解你的需求。</p>
+<hr>
+<h2 id="part-2-核心工作流">Part 2: 核心工作流</h2>
+<p>掌握这套工作流，你就能用Claude Design完成任何设计任务。每章一个环节，串起来就是完整的设计流程。</p>
+<hr>
+<h2 id="section-05-创建项目和添加上下文">§05 创建项目和添加上下文</h2>
+<h3 id="05-1-上下文决定产出质量">05.1 上下文决定产出质量</h3>
+<p>Claude Design的产出质量，80%取决于你给的上下文。</p>
+<p>没有上下文：Claude用默认风格，猜你的需求。</p>
+<p>有上下文：Claude用你的品牌风格，理解你的需求。</p>
+<p>这个差距很大。</p>
+<h3 id="05-2-四种上下文">05.2 四种上下文</h3>
+<div class="table-wrapper"><table>
+<tr><th>上下文类型</th><th>上传方式</th><th>用途</th><th>滔哥的结论</th></tr>
+<tr><td>截图/图片</td><td>直接上传</td><td>"做成这个风格"</td><td>最直观</td></tr>
+<tr><td>代码仓库</td><td>链接GitHub</td><td>理解现有组件和样式</td><td>开发者必用</td></tr>
+<tr><td>设计文件</td><td>导入Figma/Sketch</td><td>复用已有设计</td><td>设计师用</td></tr>
+<tr><td>文档/幻灯片</td><td>上传文件</td><td>复制风格或内容</td><td>快速起步</td></tr>
+</table></div>
+<h3 id="05-3-上传截图">05.3 上传截图</h3>
+<p>最简单也最有效的上下文。</p>
+<pre><code class="language-text">[上传竞品截图]
+
+做一个类似这个风格的落地页，但要突出我们的AI能力。
+保持这个布局结构，换上我们的品牌色。</code></pre>
+<p>Claude会分析截图的布局、配色、排版风格，然后生成类似但不抄袭的设计。</p>
+<h3 id="05-4-关联代码仓库">05.4 关联代码仓库</h3>
+<p>如果你是开发者，这个功能很关键。</p>
+<p>链接代码仓库后，Claude能理解：</p>
+<ul>
+<li>你用了什么组件库（Ant Design / Material UI / Tailwind）</li>
+<li>你的颜色变量和字体配置</li>
+<li>你的布局模式</li>
+</ul>
+<p>生成的原型更接近生产代码。</p>
+<p><strong>注意</strong>：大型monorepo可能卡顿。链接具体子目录而非整个仓库。</p>
+<h3 id="05-5-design-system自动继承">05.5 Design System自动继承</h3>
+<p>Team和Enterprise计划的项目，创建时自动继承组织的Design System。你不需要上传品牌资产，颜色、字体、组件已经就位。</p>
+<blockquote><strong>核心建议</strong>：<br><br>项目开始前，花5分钟准备上下文。截图、代码仓库、设计文件——能传的都传。这5分钟的投资，能省后面的50分钟迭代。</blockquote>
+<hr>
+<h2 id="section-06-prompt工程-如何描述你想要的设计">§06 Prompt工程：如何描述你想要的设计</h2>
+<h3 id="06-1-好prompt的四要素">06.1 好Prompt的四要素</h3>
+<p>一个好Prompt包含四个部分：</p>
+<div class="table-wrapper"><table>
+<tr><th>要素</th><th>说明</th><th>示例</th></tr>
+<tr><td>目标</td><td>你在做什么</td><td>"做一个SaaS产品的定价页面"</td></tr>
+<tr><td>布局</td><td>怎么排列</td><td>"三列布局，每列一个价格档"</td></tr>
+<tr><td>内容</td><td>显示什么</td><td>"标题、价格、功能列表、CTA按钮"</td></tr>
+<tr><td>受众</td><td>给谁用</td><td>"面向中小企业的技术管理者"</td></tr>
+</table></div>
+<p>四个要素都有，产出基本靠谱。缺一个，Claude就要猜。</p>
+<h3 id="06-2-prompt模板库">06.2 Prompt模板库</h3>
+<p><strong>落地页</strong>：</p>
+<pre><code class="language-text">创建一个[产品名]的落地页。
+目标用户：[用户画像]
+核心卖点：[1-3个]
+页面结构：Hero + 功能介绍 + 定价 + CTA
+风格：[现代/极简/科技感/温暖]</code></pre>
+<p><strong>仪表盘</strong>：</p>
+<pre><code class="language-text">创建一个[业务]的管理仪表盘。
+展示指标：[指标1]、[指标2]、[指标3]
+图表类型：折线图展示趋势、饼图展示占比
+筛选器：按时间范围和部门筛选
+风格：深色主题，数据密度高</code></pre>
+<p><strong>移动端App</strong>：</p>
+<pre><code class="language-text">设计一个[类型]App的[功能]流程。
+屏幕数量：[N]个
+每屏内容：[逐屏描述]
+风格参考：[上传截图或描述]</code></pre>
+<p><strong>表单</strong>：</p>
+<pre><code class="language-text">创建一个[用途]的表单。
+字段：[列出所有字段]
+条件逻辑：[如果X则显示Y]
+验证：[哪些字段必填]
+风格：简洁、清晰的引导</code></pre>
+<h3 id="06-3-claude会问澄清问题">06.3 Claude会问澄清问题</h3>
+<p>你不需要一次把所有细节说清楚。Claude会在需要时主动问你：</p>
+<ul>
+<li>"你希望这个页面的主色调是什么？"</li>
+<li>"目标用户主要用手机还是电脑访问？"</li>
+<li>"定价方案要不要显示年付折扣？"</li>
+</ul>
+<p>这些问题是好事。说明Claude在理解你的需求，而不是盲目生成。</p>
+<h3 id="06-4-常见prompt误区">06.4 常见Prompt误区</h3>
+<div class="table-wrapper"><table>
+<tr><th>误区</th><th>问题</th><th>正确做法</th></tr>
+<tr><td>太模糊</td><td>"做一个好看的页面"</td><td>指定页面类型、目标用户、核心内容</td></tr>
+<tr><td>太长</td><td>500字的prompt</td><td>分步骤，先出框架再加细节</td></tr>
+<tr><td>太具体</td><td>指定每个像素的间距</td><td>描述意图，让Claude处理细节</td></tr>
+<tr><td>没有参考</td><td>纯文字描述风格</td><td>上传截图，一图胜千言</td></tr>
+</table></div>
+<blockquote><strong>核心建议</strong>：<br><br>Prompt不是越长越好。关键是把"意图"说清楚。"做一个科技感的落地页"比"做一个背景色#1a1a1a、字体16px、按钮圆角8px的页面"效果更好。因为你描述的是"要什么"，而不是"怎么做"。</blockquote>
+<hr>
+<h2 id="section-07-对话迭代-用聊天打磨设计">§07 对话迭代：用聊天打磨设计</h2>
+<h3 id="07-1-第一稿不是终稿">07.1 第一稿不是终稿</h3>
+<p>Claude Design的真正价值不在"一次生成完美设计"，而在"快速迭代到满意"。</p>
+<p>第一稿是起点，不是终点。迭代才是核心工作流。</p>
+<h3 id="07-2-迭代的三个层次">07.2 迭代的三个层次</h3>
+<div class="table-wrapper"><table>
+<tr><th>层次</th><th>改什么</th><th>示例</th></tr>
+<tr><td>结构层</td><td>布局、模块、信息架构</td><td>"把定价方案移到功能介绍前面"</td></tr>
+<tr><td>风格层</td><td>颜色、字体、整体氛围</td><td>"改成更温暖的色调"</td></tr>
+<tr><td>细节层</td><td>间距、字号、圆角</td><td>"按钮的padding再大一点"</td></tr>
+</table></div>
+<p><strong>先改结构，再改风格，最后改细节。</strong> 这个顺序很重要。如果先调细节再改结构，之前的细节调整全白费。</p>
+<h3 id="07-3-迭代技巧">07.3 迭代技巧</h3>
+<p><strong>从简到繁</strong>：</p>
+<pre><code class="language-text">第一轮：先看整体布局对不对
+第二轮：调整颜色和风格
+第三轮：打磨间距和细节</code></pre>
+<p><strong>要求变体</strong>：</p>
+<pre><code class="language-text">给我3个不同的Hero区域方案：
+方案A：全屏背景图 + 居中文字
+方案B：左文右图
+方案C：视频背景 + 浮动卡片</code></pre>
+<p><strong>让Claude解释决策</strong>：</p>
+<pre><code class="language-text">为什么你选择了这个配色方案？有没有更活泼的替代方案？</code></pre>
+<p><strong>让Claude审查设计</strong>：</p>
+<pre><code class="language-text">从可访问性角度审查这个设计。对比度够不够？字号够不够大？色盲用户能分辨吗？</code></pre>
+<h3 id="07-4-chat适合的场景">07.4 Chat适合的场景</h3>
+<div class="table-wrapper"><table>
+<tr><th>场景</th><th>用Chat</th><th>用内联评论</th></tr>
+<tr><td>改整体风格</td><td>✅</td><td>❌</td></tr>
+<tr><td>调整布局结构</td><td>✅</td><td>❌</td></tr>
+<tr><td>要求变体</td><td>✅</td><td>❌</td></tr>
+<tr><td>改单个按钮</td><td>❌</td><td>✅</td></tr>
+<tr><td>调某个间距</td><td>❌</td><td>✅</td></tr>
+<tr><td>换某个图标</td><td>❌</td><td>✅</td></tr>
+</table></div>
+<blockquote><strong>滔哥的经验</strong>：<br><br>我通常会做3-5轮迭代。第一轮看结构，第二轮看风格，第三轮看细节。如果三轮之后还不满意，我会重新描述需求，让Claude从头生成。有时候"重新来"比"继续改"更快。</blockquote>
+<hr>
+<h2 id="section-08-内联评论-精准修改画布元素">§08 内联评论：精准修改画布元素</h2>
+<h3 id="08-1-什么是内联评论">08.1 什么是内联评论</h3>
+<p>内联评论是Claude Design的精准修改工具。你直接点击画布上的某个元素，添加评论，Claude会针对这个元素修改。</p>
+<p>比在对话框里描述"页面右上角那个蓝色按钮"精准得多。</p>
+<h3 id="08-2-怎么用">08.2 怎么用</h3>
+<ol>
+<li>在右侧画布上，点击你想修改的元素</li>
+<li>弹出评论框</li>
+<li>输入修改意见</li>
+<li>Claude读取评论并修改</li>
+</ol>
+<p>示例评论：</p>
+<ul>
+<li>"Make this button padding larger"</li>
+<li>"Change this to a dropdown instead of radio buttons"</li>
+<li>"Use the primary brand color here"</li>
+<li>"Make this section collapsible"</li>
+</ul>
+<h3 id="08-3-评论-vs-聊天">08.3 评论 vs 聊天</h3>
+<div class="table-wrapper"><table>
+<tr><th>维度</th><th>内联评论</th><th>对话聊天</th></tr>
+<tr><td>精准度</td><td>高（指定元素）</td><td>低（需要描述位置）</td></tr>
+<tr><td>适用范围</td><td>组件级修改</td><td>结构级修改</td></tr>
+<tr><td>速度</td><td>快（一步到位）</td><td>慢（需要描述）</td></tr>
+<tr><td>上下文</td><td>少（只看当前元素）</td><td>多（看整个对话历史）</td></tr>
+</table></div>
+<p><strong>规则</strong>：组件级微调用评论，结构级改动用聊天。</p>
+<h3 id="08-4-已知问题">08.4 已知问题</h3>
+<p>内联评论偶尔会在Claude读取之前消失。这是已知的intermittent issue。</p>
+<p><strong>Workaround</strong>：如果评论消失了，把内容直接粘贴到对话框里。</p>
+<blockquote><strong>核心建议</strong>：<br><br>养成"点击评论"的习惯。比在对话框里描述"那个蓝色的、在第三行的、圆角的那个按钮"高效10倍。</blockquote>
+<hr>
+<h2 id="section-09-版本管理和迭代方向">§09 版本管理和迭代方向</h2>
+<h3 id="09-1-为什么要管版本">09.1 为什么要管版本</h3>
+<p>迭代过程中，你可能会想："现在这个方向不太对，我想试试完全不同的方案。但万一新方案不如旧的呢？"</p>
+<p>版本管理解决这个问题。</p>
+<h3 id="09-2-保存当前版本">09.2 保存当前版本</h3>
+<p>在对话中说：</p>
+<pre><code class="language-text">Save what we have and try a completely different approach.</code></pre>
+<p>Claude会：</p>
+<ol>
+<li>保存当前设计</li>
+<li>告诉你保存在哪里</li>
+<li>继续在新方向上生成</li>
+</ol>
+<h3 id="09-3-尝试新方向">09.3 尝试新方向</h3>
+<p>保存后，你可以放心地尝试完全不同的方案：</p>
+<pre><code class="language-text">保留刚才保存的版本。现在试一个完全不同的方向：
+极简风格，白色背景，大量留白，无衬线字体。</code></pre>
+<p>如果不满意，随时可以回到之前的版本。</p>
+<h3 id="09-4-版本对比">09.4 版本对比</h3>
+<p>你可以在对话中引用之前的版本：</p>
+<pre><code class="language-text">对比一下刚才保存的版本和现在的版本。哪个布局更清晰？</code></pre>
+<p>Claude会帮你分析两个版本的优劣。</p>
+<blockquote><strong>核心建议</strong>：<br><br>大的迭代方向切换前，先保存当前版本。这个习惯能救你很多次。我有一次改了3轮，发现第一稿最好，幸好之前保存了。</blockquote>
+<hr>
+<p>Part 2讲完了核心工作流。你现在应该能独立完成一个设计项目了。§10进入Part 3——Design System。这是让设计从"能用"到"专业"的关键。</p>
+<hr>
+<h2 id="part-3-设计系统">Part 3: 设计系统</h2>
+<p>让设计更专业。Design System是组织级的设计规范，确保所有设计的一致性。</p>
+<hr>
+<h2 id="section-10-组织级design-system">§10 组织级Design System</h2>
+<h3 id="10-1-什么是design-system">10.1 什么是Design System</h3>
+<p>Design System是组织的设计DNA。它定义了：</p>
+<div class="table-wrapper"><table>
+<tr><th>维度</th><th>内容</th><th>示例</th></tr>
+<tr><td>品牌色</td><td>主色、辅色、中性色</td><td>#FF6D00 主橙色</td></tr>
+<tr><td>字体</td><td>标题字体、正文字体</td><td>Noto Sans SC</td></tr>
+<tr><td>组件</td><td>按钮、卡片、表单样式</td><td>Primary Button, Card</td></tr>
+<tr><td>间距</td><td>间距系统</td><td>4px基础单位</td></tr>
+<tr><td>图标</td><td>图标风格</td><td>线性/填充/双色</td></tr>
+</table></div>
+<h3 id="10-2-自动继承">10.2 自动继承</h3>
+<p>Team和Enterprise计划的项目，创建时自动继承Design System。你不需要手动配置，Claude已经知道你的品牌色是什么、字体用哪个、按钮长什么样。</p>
+<h3 id="10-3-管理员设置">10.3 管理员设置</h3>
+<p>Design System由组织管理员设置。设置完成后，所有成员的新项目自动继承。</p>
+<p>如果你是管理员，需要：</p>
+<ol>
+<li>上传品牌资产（logo、色板、字体文件）</li>
+<li>定义组件规范</li>
+<li>配置到Claude Design</li>
+</ol>
+<p>设置一次，全组织受益。</p>
+<blockquote><strong>核心建议</strong>：<br><br>如果你是团队用户，先让管理员配好Design System再开始设计。这个前期投入能保证所有设计的一致性，省去后面反复调风格的时间。</blockquote>
+<hr>
+<h2 id="section-11-在prompt中引用design-system">§11 在Prompt中引用Design System</h2>
+<h3 id="11-1-按组件名引用">11.1 按组件名引用</h3>
+<p>如果你的Design System定义了组件，直接按名字引用：</p>
+<pre><code class="language-text">使用Primary Button组件作为CTA
+页面头部使用Standard Header模式
+卡片使用Card with Image布局</code></pre>
+<p>Claude会直接调用Design System里的组件定义。</p>
+<h3 id="11-2-按模式引用">11.2 按模式引用</h3>
+<pre><code class="language-text">Apply the Card layout pattern for the feature section.
+Use our standard form pattern for the contact section.</code></pre>
+<h3 id="11-3-引用品牌色和字体">11.3 引用品牌色和字体</h3>
+<pre><code class="language-text">使用品牌主色作为CTA按钮颜色
+标题用我们的标题字体，正文用正文字体
+保持跟官网一致的视觉风格</code></pre>
+<blockquote><strong>核心建议</strong>：<br><br>在Prompt中明确提到Design System的组件和模式。Claude会优先使用这些定义，而不是自己发明新的风格。</blockquote>
+<hr>
+<h2 id="section-12-从零搭建design-system">§12 从零搭建Design System</h2>
+<h3 id="12-1-谁需要搭建">12.1 谁需要搭建</h3>
+<ul>
+<li>个人用户：不需要，用Claude的默认风格即可</li>
+<li>初创团队：搭一个简单的，包含颜色和字体就够了</li>
+<li>成熟团队：完整的Design System，包含所有组件</li>
+</ul>
+<h3 id="12-2-定义品牌色板">12.2 定义品牌色板</h3>
+<pre><code class="language-text">帮我定义一个品牌色板：
+- 主色：#FF6D00（橙色）
+- 辅色：#1565C0（蓝色）
+- 成功色：#2E7D32（绿色）
+- 警告色：#F9A825（黄色）
+- 错误色：#C62828（红色）
+- 中性色：#212121 到 #F5F5F5 的灰度梯度
+
+生成一套完整的色板，包含每个颜色的5个深浅变体。</code></pre>
+<h3 id="12-3-定义字体层级">12.3 定义字体层级</h3>
+<pre><code class="language-text">定义字体层级：
+- H1：32px，Bold
+- H2：24px，Bold
+- H3：18px，Semibold
+- Body：16px，Regular
+- Small：14px，Regular
+- Caption：12px，Regular
+
+字体：中文用Noto Sans SC，英文用Inter</code></pre>
+<h3 id="12-4-定义组件库">12.4 定义组件库</h3>
+<pre><code class="language-text">定义核心组件：
+- Primary Button：橙色背景，白色文字，圆角8px
+- Secondary Button：白色背景，橙色边框
+- Card：白色背景，圆角12px，阴影
+- Input：圆角8px，灰色边框，聚焦时橙色边框
+- Tag：小圆角，浅色背景</code></pre>
+<h3 id="12-5-导入现有品牌资产">12.5 导入现有品牌资产</h3>
+<p>如果你已经有品牌手册或设计规范：</p>
+<pre><code class="language-text">[上传品牌手册PDF]
+
+基于这份品牌手册，帮我建立Design System。
+提取颜色、字体、间距规范。</code></pre>
+<hr>
+<p>Part 3讲完了Design System。§13进入Part 4——进阶技巧。响应式设计、交互原型、PPT、仪表盘、表单。这些是处理复杂设计场景的能力。</p>
+<hr>
+<h2 id="part-4-进阶技巧">Part 4: 进阶技巧</h2>
+<p>处理复杂设计场景。这些技巧让你能应对真实项目中的各种需求。</p>
+<hr>
+<h2 id="section-13-响应式设计">§13 响应式设计</h2>
+<h3 id="13-1-指定目标设备">13.1 指定目标设备</h3>
+<pre><code class="language-text">做一个落地页，需要适配：
+- 手机（375px）
+- 平板（768px）
+- 桌面（1280px）
+
+移动优先设计。</code></pre>
+<p>Claude会生成三个版本，或者一个自适应布局。</p>
+<h3 id="13-2-多设备适配策略">13.2 多设备适配策略</h3>
+<div class="table-wrapper"><table>
+<tr><th>策略</th><th>适用场景</th><th>Prompt写法</th></tr>
+<tr><td>移动优先</td><td>消费者产品</td><td>"先设计手机版本，再适配桌面"</td></tr>
+<tr><td>桌面优先</td><td>内部工具</td><td>"先设计桌面版本，再简化到手机"</td></tr>
+<tr><td>同时设计</td><td>营销页面</td><td>"同时生成三个设备的版本"</td></tr>
+</table></div>
+<h3 id="13-3-检查响应式效果">13.3 检查响应式效果</h3>
+<p>生成后，在对话中说：</p>
+<pre><code class="language-text">展示一下这个设计在手机上的效果。</code></pre>
+<p>Claude会切换到移动端预览。</p>
+<hr>
+<h2 id="section-14-交互原型">§14 交互原型</h2>
+<h3 id="14-1-从静态到可交互">14.1 从静态到可交互</h3>
+<pre><code class="language-text">把这个设计变成可交互的原型。
+点击"开始试用"按钮跳转到注册页面。
+点击定价方案的"选择方案"跳转到支付页面。</code></pre>
+<h3 id="14-2-添加页面跳转">14.2 添加页面跳转</h3>
+<pre><code class="language-text">创建一个4页的移动端原型：
+第1页：欢迎页 → 点击"开始"跳转到第2页
+第2页：注册表单 → 点击"注册"跳转到第3页
+第3页：个人资料设置 → 点击"完成"跳转到第4页
+第4页：首页仪表盘</code></pre>
+<h3 id="14-3-添加状态变化">14.3 添加状态变化</h3>
+<pre><code class="language-text">表单输入时，边框从灰色变为品牌色。
+按钮hover时，颜色加深。
+加载中显示skeleton屏。</code></pre>
+<h3 id="14-4-原型分享">14.4 原型分享</h3>
+<p>生成的原型可以直接分享给团队测试。不需要额外的原型工具。</p>
+<hr>
+<h2 id="section-15-演示文稿-ppt">§15 演示文稿（PPT）</h2>
+<h3 id="15-1-用claude-design做ppt">15.1 用Claude Design做PPT</h3>
+<p>Claude Design不只是UI工具。它也能做演示文稿。</p>
+<pre><code class="language-text">创建一个10页的产品发布PPT：
+1. 封面：产品名 + slogan
+2. 问题：目标用户的痛点
+3. 解决方案：我们的产品
+4. 核心功能：3个关键功能
+5. 产品截图
+6. 竞品对比
+7. 定价
+8. 路线图
+9. 团队介绍
+10. 联系方式
+
+风格：科技感，深色背景，使用品牌色</code></pre>
+<h3 id="15-2-内容结构化">15.2 内容结构化</h3>
+<pre><code class="language-text">每页内容不要太满，留足够的空白。
+关键数据用大字号突出。
+用图标替代纯文字列表。</code></pre>
+<h3 id="15-3-导出为pptx">15.3 导出为PPTX</h3>
+<p>设计完成后，导出为PPTX格式，直接在PowerPoint或Keynote中使用。</p>
+<hr>
+<h2 id="section-16-复杂场景-仪表盘和数据密集型设计">§16 复杂场景：仪表盘和数据密集型设计</h2>
+<h3 id="16-1-仪表盘布局策略">16.1 仪表盘布局策略</h3>
+<pre><code class="language-text">创建一个SaaS运营仪表盘：
+- 顶部：4个KPI卡片（总收入、活跃用户、转化率、留存率）
+- 中间左：收入趋势折线图（最近30天）
+- 中间右：用户来源饼图
+- 底部：最近订单表格（可筛选）
+
+深色主题，数据密度高，信息层级清晰。</code></pre>
+<h3 id="16-2-数据可视化组件">16.2 数据可视化组件</h3>
+<p>指定图表类型：</p>
+<pre><code class="language-text">收入趋势用折线图
+用户来源用环形图
+地区分布用热力图
+转化漏斗用漏斗图</code></pre>
+<h3 id="16-3-筛选器和交互">16.3 筛选器和交互</h3>
+<pre><code class="language-text">顶部添加全局筛选器：
+- 时间范围：今天/本周/本月/本季/自定义
+- 部门：全部/销售/市场/产品
+
+筛选器变化时，所有图表联动更新。</code></pre>
+<h3 id="16-4-信息层级">16.4 信息层级</h3>
+<pre><code class="language-text">KPI数字用32px大字号，颜色区分正负趋势。
+图表标题用14px，灰色。
+表格行高40px，斑马纹背景。</code></pre>
+<hr>
+<h2 id="section-17-复杂场景-表单和多步骤流程">§17 复杂场景：表单和多步骤流程</h2>
+<h3 id="17-1-表单设计最佳实践">17.1 表单设计最佳实践</h3>
+<pre><code class="language-text">创建一个企业注册表单：
+- 公司名称（必填）
+- 行业（下拉选择）
+- 公司规模（单选：1-10/11-50/51-200/200+）
+- 联系人姓名（必填）
+- 联系邮箱（必填，格式验证）
+- 联系电话（选填）
+- 需求描述（多行文本）
+
+错误状态下，字段边框变红，显示错误提示。
+成功状态下，显示绿色对勾。</code></pre>
+<h3 id="17-2-条件逻辑">17.2 条件逻辑</h3>
+<pre><code class="language-text">表单字段：
+1. 问题类型（下拉：产品咨询/技术支持/商务合作）
+2. 如果选"产品咨询"：显示产品线选择
+3. 如果选"技术支持"：显示问题描述和截图上传
+4. 如果选"商务合作"：显示公司名称和合作意向</code></pre>
+<h3 id="17-3-多步骤向导">17.3 多步骤向导</h3>
+<pre><code class="language-text">创建一个3步注册流程：
+第1步：账号信息（邮箱、密码、确认密码）
+  - 密码强度实时显示
+  - 下一步按钮在所有字段有效时激活
+第2步：个人资料（姓名、头像、简介）
+  - 头像支持裁剪
+  - 字数限制显示
+第3步：偏好设置（主题、通知、语言）
+  - 每个设置有简短说明
+  - 完成按钮
+
+顶部显示步骤进度条。
+每步之间有淡入过渡动画。</code></pre>
+<hr>
+<p>Part 4讲完了进阶技巧。§18进入Part 5——导出和协作。怎么把设计交付出去，怎么跟团队协作。</p>
+<hr>
+<h2 id="part-5-导出和协作">Part 5: 导出和协作</h2>
+<p>设计完成后的交付和协作。这部分打通"设计到代码"的最后一公里。</p>
+<hr>
+<h2 id="section-18-导出格式全解">§18 导出格式全解</h2>
+<h3 id="18-1-六种导出格式">18.1 六种导出格式</h3>
+<p>点击右上角"Export"按钮，选择格式：</p>
+<div class="table-wrapper"><table>
+<tr><th>格式</th><th>用途</th><th>滔哥的结论</th></tr>
+<tr><td>.zip</td><td>完整项目包，包含所有资源</td><td>备份用</td></tr>
+<tr><td>PDF</td><td>静态分享，评审用</td><td>发给老板看</td></tr>
+<tr><td>PPTX</td><td>演示文稿</td><td>路演用</td></tr>
+<tr><td>HTML</td><td>独立网页，可直接部署</td><td>最实用</td></tr>
+<tr><td>Canva</td><td>导出到Canva继续编辑</td><td>设计师用</td></tr>
+<tr><td>Claude Code</td><td>转为生产代码</td><td>开发者首选</td></tr>
+</table></div>
+<h3 id="18-2-html导出">18.2 HTML导出</h3>
+<p>HTML是最实用的格式。导出后：</p>
+<ul>
+<li>直接在浏览器打开预览</li>
+<li>可以部署到任何静态服务器</li>
+<li>代码结构清晰，可作为开发起点</li>
+</ul>
+<h3 id="18-3-pdf导出">18.3 PDF导出</h3>
+<p>PDF适合给不使用Claude Design的人看：</p>
+<ul>
+<li>老板评审</li>
+<li>客户确认</li>
+<li>存档</li>
+</ul>
+<h3 id="18-4-canva导出">18.4 Canva导出</h3>
+<p>如果团队用Canva做最终的设计交付，可以导出到Canva继续编辑。</p>
+<hr>
+<h2 id="section-19-claude-code集成-从设计到代码">§19 Claude Code集成：从设计到代码</h2>
+<h3 id="19-1-设计到代码的工作流">19.1 设计到代码的工作流</h3>
+<p>这是Claude Design最让人兴奋的集成。</p>
+<p>传统流程：</p>
+<pre><code class="language-text">设计稿（Figma）→ 设计师标注 → 开发者手动还原 → 设计走查 → 修改 → 再走查</code></pre>
+<p>Claude Design + Claude Code：</p>
+<pre><code class="language-text">设计稿（Claude Design）→ Handoff to Claude Code → 自动生成代码 → 微调</code></pre>
+<h3 id="19-2-三种集成方式">19.2 三种集成方式</h3>
+<div class="table-wrapper"><table>
+<tr><th>方式</th><th>操作</th><th>适用场景</th></tr>
+<tr><td>Handoff to Claude Code</td><td>直接在Claude Code中实现</td><td>本地开发</td></tr>
+<tr><td>Send to local coding agent</td><td>发送到本地Agent</td><td>自动化流程</td></tr>
+<tr><td>Send to Claude Code Web</td><td>发送到Web版</td><td>无本地环境</td></tr>
+</table></div>
+<h3 id="19-3-实战流程">19.3 实战流程</h3>
+<ol>
+<li>在Claude Design中完成设计</li>
+<li>点击Export → "Handoff to Claude Code"</li>
+<li>Claude Code打开，自动读取设计稿</li>
+<li>Claude Code生成React/Vue/HTML代码</li>
+<li>你审查代码，微调细节</li>
+</ol>
+<h3 id="19-4-注意事项">19.4 注意事项</h3>
+<p>生成的代码是起点，不是终点。你可能需要：</p>
+<ul>
+<li>替换mock数据为真实API</li>
+<li>添加业务逻辑</li>
+<li>调整响应式细节</li>
+<li>优化性能</li>
+</ul>
+<blockquote><strong>滔哥的经验</strong>：<br><br>以前从设计稿到可用代码，前端要花2-3天。现在用Claude Design + Claude Code，半天搞定初版。剩下半天用来打磨细节和对接API。效率提升不止10倍。</blockquote>
+<hr>
+<h2 id="section-20-团队协作和分享">§20 团队协作和分享</h2>
+<h3 id="20-1-分享链接">20.1 分享链接</h3>
+<p>Claude Design支持三种分享权限：</p>
+<div class="table-wrapper"><table>
+<tr><th>权限</th><th>能做什么</th><th>适用对象</th></tr>
+<tr><td>View only</td><td>只能看</td><td>老板、客户</td></tr>
+<tr><td>Comment</td><td>能看 + 能评论</td><td>设计评审</td></tr>
+<tr><td>Edit</td><td>能看 + 能评论 + 能编辑</td><td>设计团队</td></tr>
+</table></div>
+<h3 id="20-2-组织内分享">20.2 组织内分享</h3>
+<p>Team和Enterprise计划支持组织内分享。团队成员可以直接访问项目，不需要单独授权。</p>
+<h3 id="20-3-利益相关者评审流程">20.3 利益相关者评审流程</h3>
+<pre><code class="language-text">1. 设计师完成初稿
+2. 分享为"Comment"权限给产品经理
+3. 产品经理在画布上添加评论
+4. 设计师根据评论迭代
+5. 分享为"View only"权限给老板
+6. 老板确认后，导出给开发</code></pre>
+<p>这个流程比传统的"截图发群里 → 语音描述修改意见 → 设计师猜着改"高效得多。</p>
+<hr>
+<p>Part 5讲完了导出和协作。§21进入Part 6——实战场景。三个真实项目，综合运用前面学到的所有能力。</p>
+<hr>
+<h2 id="part-6-实战场景">Part 6: 实战场景</h2>
+<p>真实项目中的Claude Design用法。这部分综合运用前面学到的所有能力。</p>
+<hr>
+<h2 id="section-21-场景一-saas产品落地页">§21 场景一：SaaS产品落地页</h2>
+<h3 id="21-1-需求">21.1 需求</h3>
+<p>做一个AI写作工具的落地页。目标用户：内容创作者。</p>
+<h3 id="21-2-完整流程">21.2 完整流程</h3>
+<p><strong>第一轮：框架</strong></p>
+<pre><code class="language-text">创建一个AI写作工具的落地页。
+
+目标用户：内容创作者和营销人员
+核心卖点：用AI辅助写作，10倍提升内容产出效率
+
+页面结构：
+1. Hero区域：大标题 + 副标题 + CTA按钮
+2. 功能介绍：3个核心功能卡片
+3. 用户评价：3条客户推荐
+4. 定价方案：3个价格档位
+5. 底部CTA：再次引导注册
+
+风格：现代、简洁、科技感，深色背景</code></pre>
+<p><strong>第二轮：内容调整</strong></p>
+<pre><code class="language-text">Hero区域的副标题改成"从想法到成稿，只需60秒"
+功能卡片内容：
+- AI续写：自动补全文章内容
+- 风格迁移：一键切换写作风格
+- SEO优化：自动优化关键词密度</code></pre>
+<p><strong>第三轮：风格微调</strong></p>
+<pre><code class="language-text">整体色调从纯黑改成深蓝渐变
+CTA按钮用品牌橙色，增大到48px高
+用户评价加上头像和职位</code></pre>
+<p><strong>第四轮：响应式</strong></p>
+<pre><code class="language-text">同时生成手机版本。Hero区域改为上下布局。
+功能卡片改为单列滚动。</code></pre>
+<p><strong>第五轮：导出</strong></p>
+<pre><code class="language-text">导出HTML，准备部署。</code></pre>
+<h3 id="21-3-花费时间">21.3 花费时间</h3>
+<p>整个流程：25分钟。以前用Figma：至少4小时。</p>
+<hr>
+<h2 id="section-22-场景二-内部运营工具">§22 场景二：内部运营工具</h2>
+<h3 id="22-1-需求">22.1 需求</h3>
+<p>做一个内容审核后台。运营团队用来审核用户提交的内容。</p>
+<h3 id="22-2-设计过程">22.2 设计过程</h3>
+<pre><code class="language-text">创建一个内容审核后台仪表盘。
+
+功能：
+1. 顶部：待审核数量、今日已审核、通过率、平均审核时间
+2. 左侧：内容列表（卡片式，显示标题、作者、提交时间、状态标签）
+3. 右侧：选中内容的详情预览
+4. 底部：审核操作按钮（通过/拒绝/需修改）
+
+状态标签：待审核（黄色）、已通过（绿色）、已拒绝（红色）、需修改（蓝色）
+
+风格：浅色主题，数据密度高，适合长时间使用</code></pre>
+<p>迭代重点：</p>
+<ul>
+<li>信息密度要高，但不能拥挤</li>
+<li>状态颜色要醒目</li>
+<li>操作按钮要容易点击</li>
+</ul>
+<hr>
+<h2 id="section-23-场景三-移动端app原型">§23 场景三：移动端App原型</h2>
+<h3 id="23-1-需求">23.1 需求</h3>
+<p>做一个健身App的核心流程原型。</p>
+<h3 id="23-2-设计过程">23.2 设计过程</h3>
+<pre><code class="language-text">设计一个健身App的注册和首次使用流程。
+
+6个屏幕：
+1. 欢迎页：品牌logo + "开始你的健身之旅" + 注册按钮
+2. 注册页：邮箱注册 + 社交登录选项
+3. 目标选择：减脂/增肌/塑形/健康，每个配图标
+4. 体能评估：年龄/身高/体重/运动频率
+5. 训练计划推荐：基于评估结果推荐3个计划
+6. 首页：今日训练任务 + 进度环 + 快捷操作
+
+风格：活力、健康，使用绿色和橙色为主色调
+适配iPhone 15 Pro尺寸（393x852）</code></pre>
+<p>迭代重点：</p>
+<ul>
+<li>每个屏幕之间的跳转逻辑</li>
+<li>目标选择的交互方式（卡片可选中）</li>
+<li>进度条的视觉反馈</li>
+</ul>
+<h3 id="23-3-原型测试">23.3 原型测试</h3>
+<p>设计完成后：</p>
+<pre><code class="language-text">把这个设计变成可交互原型。
+从欢迎页开始，走完整个注册流程。</code></pre>
+<p>分享给团队测试，收集反馈。</p>
+<hr>
+<h2 id="附录">附录</h2>
+<hr>
+<h3 id="附录-a-prompt模板库">附录 A：Prompt模板库</h3>
+<p><strong>落地页模板</strong>：</p>
+<pre><code class="language-text">创建一个[产品名]的落地页。
+目标用户：[用户画像]
+核心卖点：[1-3个]
+页面结构：Hero + 功能介绍 + 定价 + CTA
+风格：[风格描述]</code></pre>
+<p><strong>仪表盘模板</strong>：</p>
+<pre><code class="language-text">创建一个[业务]的管理仪表盘。
+展示指标：[指标列表]
+图表类型：[折线图/饼图/柱状图]
+筛选器：[筛选维度]
+风格：[深色/浅色]</code></pre>
+<p><strong>移动端模板</strong>：</p>
+<pre><code class="language-text">设计一个[App类型]的[功能]流程。
+屏幕数量：[N]个
+每屏内容：[逐屏描述]
+风格：[风格描述]
+适配设备：[设备型号]</code></pre>
+<p><strong>表单模板</strong>：</p>
+<pre><code class="language-text">创建一个[用途]的表单。
+字段：[字段列表]
+条件逻辑：[条件描述]
+验证规则：[规则描述]
+风格：[简洁/详细]</code></pre>
+<p><strong>PPT模板</strong>：</p>
+<pre><code class="language-text">创建一个[主题]的PPT。
+页数：[N]页
+内容大纲：
+1. [第1页内容]
+2. [第2页内容]
+...
+风格：[风格描述]</code></pre>
+<p><strong>电商模板</strong>：</p>
+<pre><code class="language-text">创建一个[品类]电商的产品详情页。
+包含：产品图片轮播、标题、价格、规格选择、评价、推荐商品
+风格：[简约/活力/高端]</code></pre>
+<p><strong>博客模板</strong>：</p>
+<pre><code class="language-text">创建一个技术博客的文章详情页。
+包含：标题、作者信息、正文、代码块、评论区
+风格：[暗色/亮色]，适合长时间阅读</code></pre>
+<p><strong>登录页模板</strong>：</p>
+<pre><code class="language-text">创建一个登录页面。
+包含：邮箱/密码登录、忘记密码、社交登录（Google/GitHub）、注册链接
+风格：[简洁/品牌感]</code></pre>
+<hr>
+<h3 id="附录-b-常见问题和解决方案">附录 B：常见问题和解决方案</h3>
+<div class="table-wrapper"><table>
+<tr><th>问题</th><th>原因</th><th>解决方案</th></tr>
+<tr><td>生成结果跟描述差距大</td><td>Prompt不够具体</td><td>补充四要素：目标、布局、内容、受众</td></tr>
+<tr><td>颜色不对</td><td>没有指定品牌色</td><td>上传品牌手册或在prompt中指定hex色值</td></tr>
+<tr><td>内联评论消失了</td><td>已知bug</td><td>粘贴到对话框中</td></tr>
+<tr><td>保存报错</td><td>紧凑视图问题</td><td>切换到完整视图重试</td></tr>
+<tr><td>代码仓库链接卡顿</td><td>仓库太大</td><td>链接具体子目录</td></tr>
+<tr><td>生成的HTML不完美</td><td>AI的局限</td><td>导出后在Claude Code中微调</td></tr>
+<tr><td>对话上游错误</td><td>服务端临时问题</td><td>新建对话标签重试</td></tr>
+<tr><td>不知道怎么描述需求</td><td>Prompt技巧不足</td><td>参考附录A的模板库</td></tr>
+</table></div>
+<hr>
+<h3 id="附录-c-已知限制和workaround">附录 C：已知限制和Workaround</h3>
+<div class="table-wrapper"><table>
+<tr><th>限制</th><th>影响</th><th>Workaround</th></tr>
+<tr><td>内联评论偶尔消失</td><td>修改意见丢失</td><td>粘贴到对话框</td></tr>
+<tr><td>紧凑视图保存报错</td><td>无法保存</td><td>切换完整视图</td></tr>
+<tr><td>大型代码仓库卡顿</td><td>响应慢</td><td>链接子目录</td></tr>
+<tr><td>对话上游错误</td><td>无法继续</td><td>新建对话标签</td></tr>
+<tr><td>像素级精度不足</td><td>不能替代Figma</td><td>导出后手动微调</td></tr>
+<tr><td>复杂动画不支持</td><td>交互有限</td><td>用Framer/代码实现</td></tr>
+<tr><td>Research Preview阶段</td><td>功能可能变化</td><td>关注更新日志</td></tr>
+</table></div>
+<hr>
+<h3 id="附录-d-design-system搭建清单">附录 D：Design System搭建清单</h3>
+<p><strong>第一步：颜色</strong></p>
+<ul>
+<li>[ ] 定义主色（品牌色）</li>
+<li>[ ] 定义辅色（1-2个）</li>
+<li>[ ] 定义语义色（成功/警告/错误/信息）</li>
+<li>[ ] 定义中性色梯度（灰度8-10级）</li>
+</ul>
+<p><strong>第二步：字体</strong></p>
+<ul>
+<li>[ ] 选择标题字体</li>
+<li>[ ] 选择正文字体</li>
+<li>[ ] 定义字号层级（H1-H6 + Body + Small + Caption）</li>
+<li>[ ] 定义行高和字重</li>
+</ul>
+<p><strong>第三步：间距</strong></p>
+<ul>
+<li>[ ] 定义基础间距单位（4px或8px）</li>
+<li>[ ] 定义常用间距值（xs/sm/md/lg/xl）</li>
+</ul>
+<p><strong>第四步：组件</strong></p>
+<ul>
+<li>[ ] Button（Primary / Secondary / Ghost / Danger）</li>
+<li>[ ] Input（Text / Select / Checkbox / Radio）</li>
+<li>[ ] Card（Basic / Image / Stat）</li>
+<li>[ ] Modal / Dialog</li>
+<li>[ ] Table</li>
+<li>[ ] Navigation</li>
+<li>[ ] Toast / Notification</li>
+</ul>
+<p><strong>第五步：图标</strong></p>
+<ul>
+<li>[ ] 选择图标风格（线性/填充/双色）</li>
+<li>[ ] 定义图标尺寸规范</li>
+</ul>
+<p><strong>第六步：文档</strong></p>
+<ul>
+<li>[ ] 编写使用指南</li>
+<li>[ ] 上传到Claude Design</li>
+<li>[ ] 通知团队成员</li>
+</ul>
+<hr>
+<h2 id="写在最后">写在最后</h2>
+<p>Claude Design改变的不是设计工具，是设计的工作方式。</p>
+<p>从"我来画"到"我来说"。从"操作工具"到"表达意图"。从"手速决定效率"到"脑速决定效率"。</p>
+<p>这本书的23个章节，从"为什么是Claude Design"讲到"移动端App原型"。每章都建立在前一章的基础上。</p>
+<p>我的建议：</p>
+<ol>
+<li><strong>先跑通</strong>。做完§04的第一个项目，理解Claude Design的能力边界</li>
+<li><strong>再精通</strong>。掌握Prompt工程和迭代技巧</li>
+<li><strong>再进阶</strong>。Design System、响应式、交互原型</li>
+<li><strong>最后打通</strong>。设计到代码的完整链路</li>
+</ol>
+<p>Claude Design是Research Preview阶段。它会越来越好。</p>
+<p>但核心不会变：<strong>你描述意图，AI执行细节。</strong></p>
+<p>学会描述，就是学会设计。</p>
+<hr>
+<p><strong>滔哥</strong></p>
+<p>2026年5月4日</p>
+<hr>
+<blockquote><strong>Claude Design 橙皮书</strong> · v1.0<br>基于 Claude Design by Anthropic Labs（2026 Research Preview）<br>作者：滔哥<br>最后更新：2026年5月4日</blockquote>
+
+
+<div class="footer">
+  Claude Design 橙皮书 · v1.0 · 滔哥 · 2026年5月4日
+</div>
+
+</main>
+
+<!-- Back to Top -->
+<button class="back-to-top" onclick="window.scrollTo({top:0})">↑</button>
+
+<script>
+// Sidebar toggle (mobile)
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.querySelector('.overlay').classList.toggle('open');
+}
+
+// Close sidebar on nav click (mobile)
+document.querySelectorAll('.sidebar a').forEach(a => {
+  a.addEventListener('click', () => {
+    if (window.innerWidth <= 768) toggleSidebar();
+  });
+});
+
+// Search filter
+function filterNav(query) {
+  const q = query.toLowerCase().trim();
+  const items = document.querySelectorAll('.nav-part, .nav-section, .nav-subsection');
+  if (!q) {
+    items.forEach(el => el.style.display = '');
+    return;
+  }
+  items.forEach(el => {
+    const text = el.textContent.toLowerCase();
+    el.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+// Back to top visibility
+const btn = document.querySelector('.back-to-top');
+window.addEventListener('scroll', () => {
+  btn.classList.toggle('visible', window.scrollY > 400);
+});
+
+// Active nav highlighting
+const navLinks = document.querySelectorAll('.nav-section, .nav-subsection');
+const sections = [];
+navLinks.forEach(link => {
+  const a = link.querySelector('a');
+  if (a) {
+    const id = a.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if (el) sections.push({ el, link });
+  }
+});
+
+function updateActiveNav() {
+  const scrollY = window.scrollY + 100;
+  let current = null;
+  for (const s of sections) {
+    if (s.el.offsetTop <= scrollY) current = s;
+  }
+  navLinks.forEach(l => l.classList.remove('active'));
+  if (current) {
+    current.link.classList.add('active');
+    current.link.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+let ticking = false;
+window.addEventListener('scroll', () => {
+  if (!ticking) {
+    requestAnimationFrame(() => { updateActiveNav(); ticking = false; });
+    ticking = true;
+  }
+});
+updateActiveNav();
+</script>
+
+</body>
+</html>
